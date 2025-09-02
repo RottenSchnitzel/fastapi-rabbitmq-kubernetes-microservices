@@ -1,0 +1,53 @@
+version: '3.8'
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppass
+    ports:
+      - "5432:5432"
+  api:
+    build: ./api
+    environment:
+      BROKER_HOST: rabbitmq
+      BROKER_PORT: 5672
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppass
+    expose:
+      - "8000"
+    depends_on:
+      - rabbitmq
+      - postgres
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+    depends_on:
+      - api
+  service1:
+    build: ./service1
+    environment:
+      BROKER_HOST: rabbitmq
+      BROKER_PORT: 5672
+    depends_on:
+      - rabbitmq
+  service2:
+    build: ./service2
+    environment:
+      BROKER_HOST: rabbitmq
+      BROKER_PORT: 5672
+    depends_on:
+      - rabbitmq
